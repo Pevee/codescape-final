@@ -1,0 +1,749 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: CodeEscape AI API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: worlds
+    description: Worlds and rooms
+  - name: progress
+    description: User progress
+  - name: ranking
+    description: Leaderboards
+  - name: profile
+    description: User profiles
+  - name: ai
+    description: AI assistant
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: User created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /worlds:
+    get:
+      operationId: listWorlds
+      tags: [worlds]
+      summary: List all worlds
+      responses:
+        "200":
+          description: List of worlds
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/World"
+
+  /worlds/{worldId}:
+    get:
+      operationId: getWorld
+      tags: [worlds]
+      summary: Get world details
+      parameters:
+        - name: worldId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: World details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorldDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /worlds/{worldId}/rooms:
+    get:
+      operationId: listRooms
+      tags: [worlds]
+      summary: List rooms in a world
+      parameters:
+        - name: worldId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Room"
+
+  /worlds/{worldId}/rooms/{roomId}:
+    get:
+      operationId: getRoom
+      tags: [worlds]
+      summary: Get room details with challenge
+      parameters:
+        - name: worldId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Room details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RoomDetail"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /rooms/{roomId}/submit:
+    post:
+      operationId: submitCode
+      tags: [progress]
+      summary: Submit code solution for a room
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CodeSubmission"
+      responses:
+        "200":
+          description: Submission result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubmissionResult"
+
+  /rooms/{roomId}/hints:
+    get:
+      operationId: getHints
+      tags: [progress]
+      summary: Get hints for a room
+      parameters:
+        - name: roomId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Hints for the room
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Hint"
+
+  /progress:
+    get:
+      operationId: getUserProgress
+      tags: [progress]
+      summary: Get current user overall progress
+      responses:
+        "200":
+          description: User progress
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProgress"
+
+  /progress/summary:
+    get:
+      operationId: getProgressSummary
+      tags: [progress]
+      summary: Get summary stats (rooms completed, XP, streaks)
+      responses:
+        "200":
+          description: Progress summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgressSummary"
+
+  /ranking:
+    get:
+      operationId: getRanking
+      tags: [ranking]
+      summary: Get global leaderboard
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RankingEntry"
+
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get current user profile
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update current user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileUpdate"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+
+  /achievements:
+    get:
+      operationId: listAchievements
+      tags: [profile]
+      summary: List all achievements with user unlock status
+      responses:
+        "200":
+          description: Achievements list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Achievement"
+
+  /ai/help:
+    post:
+      operationId: getAiHelp
+      tags: [ai]
+      summary: Get AI assistant help for code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiHelpRequest"
+      responses:
+        "200":
+          description: AI help response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiHelpResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    SuccessResponse:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+
+    RegisterInput:
+      type: object
+      required: [username, email, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+        email:
+          type: string
+        password:
+          type: string
+          minLength: 6
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    User:
+      type: object
+      required: [id, username, email, level, xp, xpToNextLevel]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        level:
+          type: integer
+        xp:
+          type: integer
+        xpToNextLevel:
+          type: integer
+        avatar:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+
+    World:
+      type: object
+      required: [id, name, slug, description, theme, totalRooms, completedRooms, isLocked, concepts]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        theme:
+          type: string
+        totalRooms:
+          type: integer
+        completedRooms:
+          type: integer
+        isLocked:
+          type: boolean
+        concepts:
+          type: array
+          items:
+            type: string
+        imageUrl:
+          type: ["string", "null"]
+
+    WorldDetail:
+      type: object
+      required: [id, name, slug, description, theme, totalRooms, completedRooms, isLocked, concepts, rooms]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        slug:
+          type: string
+        description:
+          type: string
+        theme:
+          type: string
+        totalRooms:
+          type: integer
+        completedRooms:
+          type: integer
+        isLocked:
+          type: boolean
+        concepts:
+          type: array
+          items:
+            type: string
+        imageUrl:
+          type: ["string", "null"]
+        rooms:
+          type: array
+          items:
+            $ref: "#/components/schemas/Room"
+
+    Room:
+      type: object
+      required: [id, worldId, number, name, description, difficulty, isCompleted, isLocked, stars]
+      properties:
+        id:
+          type: integer
+        worldId:
+          type: integer
+        number:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        difficulty:
+          type: string
+        isCompleted:
+          type: boolean
+        isLocked:
+          type: boolean
+        stars:
+          type: integer
+
+    RoomDetail:
+      type: object
+      required: [id, worldId, number, name, description, difficulty, isCompleted, isLocked, stars, challenge, starterCode, expectedOutput]
+      properties:
+        id:
+          type: integer
+        worldId:
+          type: integer
+        number:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        difficulty:
+          type: string
+        isCompleted:
+          type: boolean
+        isLocked:
+          type: boolean
+        stars:
+          type: integer
+        challenge:
+          type: string
+        starterCode:
+          type: string
+        expectedOutput:
+          type: ["string", "null"]
+        hints:
+          type: array
+          items:
+            $ref: "#/components/schemas/Hint"
+
+    Hint:
+      type: object
+      required: [id, roomId, order, text, isRevealed]
+      properties:
+        id:
+          type: integer
+        roomId:
+          type: integer
+        order:
+          type: integer
+        text:
+          type: string
+        isRevealed:
+          type: boolean
+
+    CodeSubmission:
+      type: object
+      required: [code, language]
+      properties:
+        code:
+          type: string
+        language:
+          type: string
+
+    SubmissionResult:
+      type: object
+      required: [passed, output, xpEarned, starsEarned, feedback]
+      properties:
+        passed:
+          type: boolean
+        output:
+          type: string
+        xpEarned:
+          type: integer
+        starsEarned:
+          type: integer
+        feedback:
+          type: string
+        errors:
+          type: array
+          items:
+            type: string
+
+    UserProgress:
+      type: object
+      required: [userId, totalRoomsCompleted, totalXp, level, worldProgress]
+      properties:
+        userId:
+          type: integer
+        totalRoomsCompleted:
+          type: integer
+        totalXp:
+          type: integer
+        level:
+          type: integer
+        worldProgress:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorldProgressItem"
+
+    WorldProgressItem:
+      type: object
+      required: [worldId, worldName, completedRooms, totalRooms, percentage]
+      properties:
+        worldId:
+          type: integer
+        worldName:
+          type: string
+        completedRooms:
+          type: integer
+        totalRooms:
+          type: integer
+        percentage:
+          type: integer
+
+    ProgressSummary:
+      type: object
+      required: [roomsCompleted, totalXp, currentLevel, xpToNextLevel, currentStreak, hintsUsed, codesExecuted, daysPlayed]
+      properties:
+        roomsCompleted:
+          type: integer
+        totalXp:
+          type: integer
+        currentLevel:
+          type: integer
+        xpToNextLevel:
+          type: integer
+        currentStreak:
+          type: integer
+        hintsUsed:
+          type: integer
+        codesExecuted:
+          type: integer
+        daysPlayed:
+          type: integer
+
+    RankingEntry:
+      type: object
+      required: [rank, userId, username, level, totalXp, roomsCompleted, avatar]
+      properties:
+        rank:
+          type: integer
+        userId:
+          type: integer
+        username:
+          type: string
+        level:
+          type: integer
+        totalXp:
+          type: integer
+        roomsCompleted:
+          type: integer
+        avatar:
+          type: ["string", "null"]
+
+    Profile:
+      type: object
+      required: [id, username, email, level, xp, xpToNextLevel, bio, avatar, achievements, stats]
+      properties:
+        id:
+          type: integer
+        username:
+          type: string
+        email:
+          type: string
+        level:
+          type: integer
+        xp:
+          type: integer
+        xpToNextLevel:
+          type: integer
+        bio:
+          type: ["string", "null"]
+        avatar:
+          type: ["string", "null"]
+        achievements:
+          type: array
+          items:
+            $ref: "#/components/schemas/Achievement"
+        stats:
+          $ref: "#/components/schemas/ProgressSummary"
+
+    ProfileUpdate:
+      type: object
+      properties:
+        username:
+          type: string
+        bio:
+          type: string
+        avatar:
+          type: string
+
+    Achievement:
+      type: object
+      required: [id, name, description, icon, category, isUnlocked]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        icon:
+          type: string
+        category:
+          type: string
+        isUnlocked:
+          type: boolean
+        unlockedAt:
+          type: ["string", "null"]
+
+    AiHelpRequest:
+      type: object
+      required: [code, challenge, language]
+      properties:
+        code:
+          type: string
+        challenge:
+          type: string
+        language:
+          type: string
+        question:
+          type: string
+
+    AiHelpResponse:
+      type: object
+      required: [message, suggestions]
+      properties:
+        message:
+          type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+        hasErrors:
+          type: boolean
+        errorDetails:
+          type: array
+          items:
+            type: string
